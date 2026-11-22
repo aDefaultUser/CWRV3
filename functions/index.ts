@@ -1,10 +1,29 @@
-// Page entry ("/") on Cloudflare Pages: the project's default address (cwrv3.pages.dev) redirects to the custom
-// domain, so settings (stored per origin) live in one place. Only "/" runs this; assets are served without a
-// Function call. Preview deployments (<hash>.cwrv3.pages.dev) are left alone for testing.
+import type { PagesFunction, Response as WorkerResponse } from '@cloudflare/workers-types';
+import { type RadarPreviewEnv, SCAN_KEY } from '../server/radar-preview-storage';
+
+declare const HTMLRewriter: typeof import('@cloudflare/workers-types').HTMLRewriter;
+declare const Response: typeof WorkerResponse;
+
 const CANONICAL = 'https://cwrv3.pytn.lol';
 const DEFAULT_HOST = 'cwrv3.pages.dev';
 
-export const onRequest = ({ request, next }: { request: Request; next: () => Promise<Response> }): Promise<Response> | Response => {
+export const onRequest: PagesFunction<RadarPreviewEnv> = async ({ request, next, env }) => {
   const u = new URL(request.url);
-  return u.hostname === DEFAULT_HOST ? Response.redirect(`${CANONICAL}/${u.search}`, 301) : next();
+  if (u.hostname === DEFAULT_HOST) return Response.redirect(`${CANONICAL}/${u.search}`, 301);
+
+  const [page, scan] = await Promise.all([next(), env.RADAR_PREVIEWS.get(SCAN_KEY)]);
+  if (!scan) return page;
+  const image = `${CANONICAL}/radar-preview/${scan}.gif`;
+  return new HTMLRewriter().on('head', {
+    element(head) {
+      head.append(`
+    <meta property="og:image" content="${image}" />
+    <meta property="og:image:type" content="image/gif" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="National base reflectivity over the contiguous United States on CWRV3’s 3D globe" />
+    <meta name="twitter:image" content="${image}" />
+`, { html: true });
+    },
+  }).transform(page);
 };

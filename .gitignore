@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .cache/
+.wrangler/
 .serena/
 /tools/validation/
 /perf/

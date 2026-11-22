@@ -101,6 +101,11 @@ directory of Archive II files to include whole real volumes. The benchmark runs 
 `npm run deploy` publishes `dist/` to Cloudflare Pages, where `functions/proxy/[[path]].ts` applies the same proxy
 rules (`server/proxy-rules.mjs`).
 
+The Discord preview captures the CWRV3 WebGPU globe with Basic national base reflectivity enabled. GitHub Actions
+runs `tools/browser/radar-preview.mjs` every 15 minutes and authenticates to Pages with an OIDC token scoped to
+this workflow on `main`. Pages publishes a looping GIF of up to 30 radar scans through KV and inserts its URL in the
+homepage Open Graph tags. Run the script locally with Chromium and FFmpeg installed to capture a GIF without uploading.
+
 ## Data sources
 
 NOAA Open Data on AWS (NEXRAD Level 2 and real-time chunks, NEXRAD Level 3 archive, MRMS with FLASH and ProbSevere v3,
@@ -138,4 +143,4 @@ TIGER. Worldwide radar (opt-in) comes from RainViewer's public Weather Maps API.
 ## Code size
 
 `npm run loc` counts code in `src/` (excluding `src/generated/`), `server/`, and `rust/*/src/`.
-The total is **24,675 functional lines** (22,858 TypeScript/JavaScript, 954 WGSL, 863 Rust), plus 181 lines of CSS.
+The total is **24,679 functional lines** (22,862 TypeScript/JavaScript, 954 WGSL, 863 Rust), plus 181 lines of CSS.
