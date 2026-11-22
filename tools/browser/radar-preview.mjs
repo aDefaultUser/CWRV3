@@ -58,26 +58,32 @@ try {
     if (counts.ready < limit && counts.pending + counts.loading > 0) return false;
     return radar.store.ready().slice(-limit).map(({ t }) => t);
   }, maxFrames, { timeout: 90_000 })).jsonValue();
+  if (scans.length < 2) throw new Error('At least two ready radar scans are needed for an animated preview');
   await page.evaluate(() => {
-    const { renderer } = window.cwrv3app;
+    const { app, timeline } = window.cwrv3bench;
+    const { renderer } = app;
+    // Drive frames directly so software WebGPU does not queue the interactive redraws between captures.
+    app.loop = () => {};
     renderer.layers = renderer.layers.filter(({ id }) => ['basemap', 'nationalRadar', 'gis'].includes(id));
-    window.cwrv3bench.timeline.play(false);
+    renderer.setSampleCount(1);
+    renderer.flashRow = 0;
+    timeline.play(false);
   });
   const panel = page.locator('#drawpanel');
   for (const [i, scan] of scans.entries()) {
     await page.evaluate(async (t) => {
       const { app, timeline } = window.cwrv3bench;
       timeline.t = t;
-      app.poke();
-      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      app.renderer.frame();
       await app.renderer.gpu.device.queue.onSubmittedWorkDone();
     }, scan);
     await panel.screenshot({ path: join(dir, `frame-${String(i).padStart(3, '0')}.png`) });
+    if ((i + 1) % 10 === 0) console.log(`Captured ${i + 1}/${scans.length} radar frames`);
   }
   const latest = scans.at(-1);
   path = resolve(process.env.CWRV3_PREVIEW_OUTPUT ?? tmpdir(), `cwrv3-globe-${latest}.gif`);
   await promisify(execFile)('ffmpeg', [
-    '-hide_banner', '-loglevel', 'error', '-y', '-framerate', '10', '-i', join(dir, 'frame-%03d.png'),
+    '-hide_banner', '-loglevel', 'error', '-filter_complex_threads', '2', '-y', '-framerate', '10', '-i', join(dir, 'frame-%03d.png'),
     '-filter_complex', 'split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle',
     '-loop', '0', path,
   ]);

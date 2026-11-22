@@ -105,6 +105,7 @@ The Discord preview captures the CWRV3 WebGPU globe with Basic national base ref
 runs `tools/browser/radar-preview.mjs` every 15 minutes and authenticates to Pages with an OIDC token scoped to
 this workflow on `main`. Pages publishes a looping GIF of up to 30 radar scans through KV and inserts its URL in the
 homepage Open Graph tags. Run the script locally with Chromium and FFmpeg installed to capture a GIF without uploading.
+On Linux, run it under `xvfb-run -a` so SwiftShader can render the globe on a virtual display.
 
 ## Data sources
 
